@@ -196,7 +196,7 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
     params.language = language;
     params.n_threads = num_threads;
     params.offset_ms = 0;
-    params.no_context = true;
+    params.no_context = false;
     params.single_segment = false;
 
     whisper_reset_timings(context);
