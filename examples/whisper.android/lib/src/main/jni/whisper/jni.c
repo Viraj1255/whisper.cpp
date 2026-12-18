@@ -186,7 +186,8 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
 
     const jsize audio_data_length = (*env)->GetArrayLength(env, audio_data);
 
-    struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+    struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH);
+    params.beam_search.beam_size = 3;
     params.print_realtime = false;
     params.print_progress = false;
     params.print_timestamps = true;
