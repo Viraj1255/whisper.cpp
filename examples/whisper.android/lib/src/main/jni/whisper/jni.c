@@ -202,6 +202,14 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
 
     LOGI("About to run whisper_full");
     const int result = whisper_full(context, params, audio_data_arr, audio_data_length);
+    const int segment_count = whisper_full_n_segments(context);
+    LOGI("WHISPER_DIAG: result=%d, audio_samples=%d, segments=%d, language=%s",
+         result, (int)audio_data_length, segment_count, language);
+
+    if (result == 0 && segment_count > 0) {
+        const char *first_text = whisper_full_get_segment_text(context, 0);
+        LOGI("WHISPER_DIAG: first_segment=%s", first_text ? first_text : "(null)");
+    }
 
     (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
     (*env)->ReleaseStringUTFChars(env, language_code, language);
