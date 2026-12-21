@@ -874,6 +874,7 @@ struct whisper_state {
     std::vector<whisper_token>   prompt_past1; // dynamic context from decoded output
 
     int lang_id = 0; // english by default
+    float lang_probability = 0.0f;
 
     std::string path_model; // populated by whisper_init_from_file_with_params()
 
@@ -7011,6 +7012,7 @@ int whisper_full_with_state(
             return -3;
         }
         state->lang_id = lang_id;
+        state->lang_probability = probs[lang_id];
         params.language = whisper_lang_str(lang_id);
 
         WHISPER_LOG_INFO("%s: auto-detected language: %s (p = %f)\n", __func__, params.language, probs[whisper_lang_id(params.language)]);
@@ -7158,6 +7160,7 @@ int whisper_full_with_state(
     if (whisper_is_multilingual(ctx)) {
         const int lang_id = whisper_lang_id(params.language);
         state->lang_id = lang_id;
+        state->lang_probability = 0.0f;
         prompt_init.push_back(whisper_token_lang(ctx, lang_id));
         if (params.translate) {
             prompt_init.push_back(whisper_token_translate(ctx));
@@ -8134,6 +8137,10 @@ int whisper_full_lang_id_from_state(struct whisper_state * state) {
 
 int whisper_full_lang_id(struct whisper_context * ctx) {
     return ctx->state->lang_id;
+}
+
+float whisper_full_lang_prob(struct whisper_context * ctx) {
+    return ctx->state->lang_probability;
 }
 
 static int64_t map_processed_to_original_time(int64_t processed_time, const std::vector<vad_time_mapping> & mapping_table) {

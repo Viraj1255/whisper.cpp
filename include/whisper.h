@@ -637,6 +637,9 @@ extern "C" {
     // Language id associated with the context's default state
     WHISPER_API int whisper_full_lang_id(struct whisper_context * ctx);
 
+    // Language detection probability associated with the context default state
+    WHISPER_API float whisper_full_lang_prob(struct whisper_context * ctx);
+
     // Language id associated with the provided state
     WHISPER_API int whisper_full_lang_id_from_state(struct whisper_state * state);
 

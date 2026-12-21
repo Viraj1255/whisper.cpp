@@ -246,6 +246,16 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_getDetectedLanguage(
     return (*env)->NewStringUTF(env, language);
 }
 
+JNIEXPORT jfloat JNICALL
+Java_com_whispercpp_whisper_WhisperLib_00024Companion_getDetectedLanguageProbability(
+        JNIEnv *env, jobject thiz, jlong context_ptr) {
+    UNUSED(env);
+    UNUSED(thiz);
+    if (context_ptr == 0) return 0.0f;
+    struct whisper_context *context = (struct whisper_context *) context_ptr;
+    return whisper_full_lang_prob(context);
+}
+
 JNIEXPORT jint JNICALL
 Java_com_whispercpp_whisper_WhisperLib_00024Companion_getTextSegmentCount(
         JNIEnv *env, jobject thiz, jlong context_ptr) {
