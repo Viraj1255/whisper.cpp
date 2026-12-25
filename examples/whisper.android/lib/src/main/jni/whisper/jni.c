@@ -13,6 +13,7 @@
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,     TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN,     TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
 static inline int min(int a, int b) {
     return (a < b) ? a : b;
@@ -161,30 +162,38 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_freeContext(
     whisper_free(context);
 }
 
-JNIEXPORT jboolean JNICALL
+JNIEXPORT jint JNICALL
 Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
         JNIEnv *env, jobject thiz, jlong context_ptr, jint num_threads,
         jfloatArray audio_data, jstring language_code) {
     UNUSED(thiz);
 
     if (context_ptr == 0 || audio_data == NULL || language_code == NULL) {
-        return JNI_FALSE;
+        LOGE("WHISPER_DIAG: invalid JNI arguments (context/audio/language)");
+        return -10;
     }
 
     const char *language = (*env)->GetStringUTFChars(env, language_code, NULL);
     if (language == NULL) {
-        return JNI_FALSE;
+        LOGE("WHISPER_DIAG: GetStringUTFChars failed");
+        return -11;
     }
-
 
     struct whisper_context *context = (struct whisper_context *) context_ptr;
     jfloat *audio_data_arr = (*env)->GetFloatArrayElements(env, audio_data, NULL);
     if (audio_data_arr == NULL) {
+        LOGE("WHISPER_DIAG: GetFloatArrayElements failed");
         (*env)->ReleaseStringUTFChars(env, language_code, language);
-        return JNI_FALSE;
+        return -12;
     }
 
     const jsize audio_data_length = (*env)->GetArrayLength(env, audio_data);
+    if (audio_data_length < 16000) {
+        LOGE("WHISPER_DIAG: audio too short: %d samples", (int) audio_data_length);
+        (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
+        (*env)->ReleaseStringUTFChars(env, language_code, language);
+        return -13;
+    }
 
     struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH);
     params.beam_search.beam_size = 3;
@@ -203,11 +212,19 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
 
     LOGI("About to run whisper_full");
     const int result = whisper_full(context, params, audio_data_arr, audio_data_length);
+
+    if (result != 0) {
+        LOGE("WHISPER_DIAG: whisper_full failed with result=%d", result);
+        (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
+        (*env)->ReleaseStringUTFChars(env, language_code, language);
+        return 1000 + result;
+    }
+
     const int segment_count = whisper_full_n_segments(context);
     LOGI("WHISPER_DIAG: result=%d, audio_samples=%d, segments=%d, language=%s",
          result, (int)audio_data_length, segment_count, language);
 
-    if (result == 0 && segment_count > 0) {
+    if (segment_count > 0) {
         const char *first_text = whisper_full_get_segment_text(context, 0);
         LOGI("WHISPER_DIAG: first_segment=%s", first_text ? first_text : "(null)");
     }
@@ -215,13 +232,8 @@ Java_com_whispercpp_whisper_WhisperLib_00024Companion_fullTranscribe(
     (*env)->ReleaseFloatArrayElements(env, audio_data, audio_data_arr, JNI_ABORT);
     (*env)->ReleaseStringUTFChars(env, language_code, language);
 
-    if (result != 0) {
-        LOGI("Failed to run the model");
-        return JNI_FALSE;
-    }
-
     whisper_print_timings(context);
-    return JNI_TRUE;
+    return 0;
 }
 
 JNIEXPORT jstring JNICALL
